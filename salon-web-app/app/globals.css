@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Eva Aesthetics Color Palette */
+  --color-sage-light: #ECF4E8;
+  --color-sage-mint: #CBF3BB;
+  --color-mint: #ABE7B2;
+  --color-teal: #93BFC7;
+  --color-lime: #A8DF8E;
+  --color-cream: #F0FFDF;
+  --color-rose-light: #FFD8DF;
+  --color-rose: #FFAAB8;
+
+  --background: #FFFFFF;
+  --foreground: #1a1a1a;
+  --card: #ECF4E8;
+  --card-foreground: #1a1a1a;
+  --popover: #FFFFFF;
+  --popover-foreground: #1a1a1a;
+  --primary: #A8DF8E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #93BFC7;
+  --secondary-foreground: #FFFFFF;
+  --muted: #CBF3BB;
+  --muted-foreground: #666666;
+  --accent: #FFAAB8;
+  --accent-foreground: #FFFFFF;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --border: #ABE7B2;
+  --input: #ECF4E8;
+  --ring: #A8DF8E;
+  --chart-1: #A8DF8E;
+  --chart-2: #93BFC7;
+  --chart-3: #FFAAB8;
+  --chart-4: #ABE7B2;
+  --chart-5: #CBF3BB;
+  --radius: 0.625rem;
+  --sidebar: #F0FFDF;
+  --sidebar-foreground: #1a1a1a;
+  --sidebar-primary: #A8DF8E;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FFAAB8;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #ABE7B2;
+  --sidebar-ring: #A8DF8E;
+}
+
+.dark {
+  --background: #0f0f0f;
+  --foreground: #FFFFFF;
+  --card: #1a1a1a;
+  --card-foreground: #FFFFFF;
+  --popover: #1a1a1a;
+  --popover-foreground: #FFFFFF;
+  --primary: #A8DF8E;
+  --primary-foreground: #0f0f0f;
+  --secondary: #93BFC7;
+  --secondary-foreground: #FFFFFF;
+  --muted: #333333;
+  --muted-foreground: #999999;
+  --accent: #FFAAB8;
+  --accent-foreground: #0f0f0f;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --border: #333333;
+  --input: #1a1a1a;
+  --ring: #A8DF8E;
+  --chart-1: #A8DF8E;
+  --chart-2: #93BFC7;
+  --chart-3: #FFAAB8;
+  --chart-4: #ABE7B2;
+  --chart-5: #CBF3BB;
+  --sidebar: #1a1a1a;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #A8DF8E;
+  --sidebar-primary-foreground: #0f0f0f;
+  --sidebar-accent: #FFAAB8;
+  --sidebar-accent-foreground: #0f0f0f;
+  --sidebar-border: #333333;
+  --sidebar-ring: #A8DF8E;
+}
+
+@theme inline {
+  --font-sans: 'Geist', 'Geist Fallback';
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

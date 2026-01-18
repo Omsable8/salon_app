@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Services - Eva Aesthetics</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <div class="logo"><a href="index.html">EA</a></div>
+                <ul class="nav-links" id="navLinks">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="services.html" class="active">Services</a></li>
+                    <li><a href="profile.html" id="profileLink" style="display: none;">Profile</a></li>
+                    <li><button id="logoutBtn" class="btn-logout" style="display: none;">Logout</button></li>
+                    <li><a href="login.html" id="loginLink">Login</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="container">
+            <h1>Our Services</h1>
+            <p class="subtitle">Choose the perfect service for you</p>
+
+            <!-- Service Categories Filter -->
+            <div class="filter-section">
+                <button class="filter-btn active" onclick="filterServices('all')">All Services</button>
+                <button class="filter-btn" onclick="filterServices('Hair')">Hair</button>
+                <button class="filter-btn" onclick="filterServices('Skincare')">Skincare</button>
+                <button class="filter-btn" onclick="filterServices('Nails')">Nails</button>
+                <button class="filter-btn" onclick="filterServices('Makeup')">Makeup</button>
+                <button class="filter-btn" onclick="filterServices('Waxing')">Waxing</button>
+            </div>
+
+            <!-- Services Grid -->
+            <div class="services-grid" id="servicesGrid">
+                <!-- Services will be loaded here -->
+            </div>
+
+            <!-- Login Prompt -->
+            <div id="authPrompt" style="display: none;" class="auth-prompt">
+                <h2>Login to Book Appointments</h2>
+                <p>Please login or create an account to book appointments</p>
+                <a href="login.html" class="btn-primary">Go to Login</a>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2026 Eva Aesthetics. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeBookingModal()">&times;</button>
+            <h2>Book Your Appointment</h2>
+            
+            <div id="serviceDetails" class="service-details"></div>
+            
+            <form onsubmit="handleBooking(event)">
+                <div class="form-group">
+                    <label for="appointmentDate">Select Date</label>
+                    <input type="date" id="appointmentDate" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="appointmentTime">Select Time</label>
+                    <select id="appointmentTime" required>
+                        <option value="">Choose a time slot</option>
+                    </select>
+                </div>
+
+                <div id="bookingError" class="error-message"></div>
+                <button type="submit" class="btn-primary btn-full">Confirm Booking</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let currentServiceId = null;
+        let allServices = [];
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            await checkAuthAndUpdateUI();
+            await loadServices();
+            setMinDate();
+        });
+
+        document.getElementById('appointmentDate').addEventListener('change', async function() {
+            await loadAvailableSlots();
+        });
+
+        async function loadServices() {
+            const result = await apiCall('/api/services', 'GET');
+            if (result.services) {
+                allServices = result.services;
+                displayServices(allServices);
+            }
+        }
+
+        function displayServices(services) {
+            const grid = document.getElementById('servicesGrid');
+            grid.innerHTML = '';
+            
+            if (services.length === 0) {
+                grid.innerHTML = '<p>No services found</p>';
+                return;
+            }
+
+            services.forEach(service => {
+                const card = document.createElement('div');
+                card.className = 'service-card';
+                card.innerHTML = `
+                    <h3>${service.name}</h3>
+                    <p class="category">${service.category}</p>
+                    <p class="description">${service.description}</p>
+                    <p class="price">₹${service.price}</p>
+                    <p class="duration">${service.duration_minutes} minutes</p>
+                    <button onclick="openBookingModal('${service.id}')" class="btn-primary">Book Now</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterServices(category) {
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Filter services
+            if (category === 'all') {
+                displayServices(allServices);
+            } else {
+                const filtered = allServices.filter(s => s.category === category);
+                displayServices(filtered);
+            }
+        }
+
+        async function openBookingModal(serviceId) {
+            const isAuth = await checkAuthentication();
+            if (!isAuth) {
+                document.getElementById('authPrompt').style.display = 'block';
+                return;
+            }
+
+            currentServiceId = serviceId;
+            const service = allServices.find(s => s.id === serviceId);
+            
+            if (service) {
+                document.getElementById('serviceDetails').innerHTML = `
+                    <h3>${service.name}</h3>
+                    <p>${service.description}</p>
+                    <p><strong>Price:</strong> ₹${service.price}</p>
+                    <p><strong>Duration:</strong> ${service.duration_minutes} minutes</p>
+                `;
+                document.getElementById('bookingModal').style.display = 'flex';
+                document.getElementById('bookingError').textContent = '';
+            }
+        }
+
+        function closeBookingModal() {
+            document.getElementById('bookingModal').style.display = 'none';
+            currentServiceId = null;
+        }
+
+        function setMinDate() {
+            const today = new Date();
+            today.setDate(today.getDate() + 1);
+            const dateString = today.toISOString().split('T')[0];
+            document.getElementById('appointmentDate').min = dateString;
+            document.getElementById('appointmentDate').value = dateString;
+        }
+
+        async function loadAvailableSlots() {
+            const date = document.getElementById('appointmentDate').value;
+            if (!date || !currentServiceId) return;
+
+            const result = await apiCall(`/api/appointments/slots/${currentServiceId}/${date}`, 'GET');
+            
+            const timeSelect = document.getElementById('appointmentTime');
+            timeSelect.innerHTML = '<option value="">Choose a time slot</option>';
+
+            if (result.available_slots) {
+                result.available_slots.forEach(slot => {
+                    const option = document.createElement('option');
+                    option.value = slot;
+                    option.textContent = slot;
+                    timeSelect.appendChild(option);
+                });
+            }
+        }
+
+        async function handleBooking(event) {
+            event.preventDefault();
+
+            const date = document.getElementById('appointmentDate').value;
+            const time = document.getElementById('appointmentTime').value;
+
+            if (!date || !time) {
+                document.getElementById('bookingError').textContent = 'Please select date and time';
+                return;
+            }
+
+            const result = await apiCall('/api/appointments', 'POST', {
+                service_id: currentServiceId,
+                date: date,
+                time: time
+            });
+
+            if (result.error) {
+                document.getElementById('bookingError').textContent = result.error;
+            } else {
+                alert('Appointment booked successfully!');
+                closeBookingModal();
+                window.location.href = 'profile.html';
+            }
+        }
+    </script>
+</body>
+</html>

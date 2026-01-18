@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eva Aesthetics - Salon Booking</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <div class="logo">EA</div>
+                <ul class="nav-links" id="navLinks">
+                    <li><a href="index.html" class="active">Home</a></li>
+                    <li><a href="services.html">Services</a></li>
+                    <li><a href="profile.html" id="profileLink" style="display: none;">Profile</a></li>
+                    <li><button id="logoutBtn" class="btn-logout" style="display: none;">Logout</button></li>
+                    <li><a href="login.html" id="loginLink">Login</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="container">
+            <!-- Hero Section -->
+            <section class="hero">
+                <div class="hero-content">
+                    <h1>Welcome to Eva Aesthetics</h1>
+                    <p>Your premium destination for beauty and wellness</p>
+                    <a href="services.html" class="btn-primary">Book an Appointment</a>
+                </div>
+            </section>
+
+            <!-- Dashboard Section (visible only when logged in) -->
+            <section id="dashboardSection" style="display: none;" class="dashboard-section">
+                <h2>Welcome, <span id="userName"></span>!</h2>
+                <div class="dashboard-cards">
+                    <!-- Upcoming Appointments -->
+                    <div class="card">
+                        <h3>Your Upcoming Appointments</h3>
+                        <div id="upcomingAppointments" class="appointments-list">
+                            <p>No upcoming appointments</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Book -->
+                    <div class="card">
+                        <h3>Quick Book</h3>
+                        <p>Browse our services and book your next appointment</p>
+                        <a href="services.html" class="btn-primary">Browse Services</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Login Prompt (visible when not logged in) -->
+            <section id="loginPromptSection" class="login-prompt">
+                <h2>Sign up or Login to Book Appointments</h2>
+                <p>Create an account or login to access booking features</p>
+                <div class="button-group">
+                    <a href="login.html" class="btn-primary">Login / Sign Up</a>
+                </div>
+            </section>
+
+            <!-- Featured Services -->
+            <section class="featured-services">
+                <h2>Our Popular Services</h2>
+                <div class="services-grid" id="featuredServices">
+                    <!-- Services will be loaded here -->
+                </div>
+            </section>
+
+            <!-- About Section -->
+            <section class="about-section">
+                <h2>About Eva Aesthetics</h2>
+                <p>Eva Aesthetics is dedicated to providing premium beauty and wellness services. Our team of experienced professionals ensures every client leaves feeling rejuvenated and confident.</p>
+                <div class="info-boxes">
+                    <div class="info-box">
+                        <h4>Professional Staff</h4>
+                        <p>Trained and certified beauticians</p>
+                    </div>
+                    <div class="info-box">
+                        <h4>Premium Products</h4>
+                        <p>Only the best products for your skin</p>
+                    </div>
+                    <div class="info-box">
+                        <h4>Comfortable Space</h4>
+                        <p>Relaxing and hygienic environment</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Contact Section -->
+            <section class="contact-section">
+                <h2>Contact Us</h2>
+                <div class="contact-info">
+                    <p><strong>Phone:</strong> +91 9876543210</p>
+                    <p><strong>Email:</strong> hello@evaaesthetics.com</p>
+                    <p><strong>Hours:</strong> 10:00 AM - 6:00 PM (Closed Sundays & Mondays)</p>
+                    <p><strong>Address:</strong> 123 Beauty Lane, New Delhi, India</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 Eva Aesthetics. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            await checkAuthAndUpdateUI();
+            await loadFeaturedServices();
+            await loadDashboardAppointments();
+        });
+    </script>
+</body>
+</html>

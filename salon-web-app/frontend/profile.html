@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Eva Aesthetics</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <div class="logo"><a href="index.html">EA</a></div>
+                <ul class="nav-links" id="navLinks">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="services.html">Services</a></li>
+                    <li><a href="profile.html" id="profileLink" class="active">Profile</a></li>
+                    <li><button id="logoutBtn" class="btn-logout">Logout</button></li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="container profile-container">
+            <!-- User Profile Section -->
+            <section class="profile-section">
+                <h1>My Profile</h1>
+                
+                <div class="profile-info">
+                    <h2 id="userName"></h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Email</label>
+                            <p id="userEmail"></p>
+                        </div>
+                        <div class="info-item">
+                            <label>Phone</label>
+                            <p id="userPhone"></p>
+                        </div>
+                        <div class="info-item">
+                            <label>Member Since</label>
+                            <p id="userCreatedAt"></p>
+                        </div>
+                    </div>
+
+                    <div class="edit-section">
+                        <h3>Edit Profile</h3>
+                        <form onsubmit="handleProfileUpdate(event)">
+                            <div class="form-group">
+                                <label for="editName">Name</label>
+                                <input type="text" id="editName">
+                            </div>
+                            <div class="form-group">
+                                <label for="editPhone">Phone</label>
+                                <input type="tel" id="editPhone">
+                            </div>
+                            <button type="submit" class="btn-primary">Update Profile</button>
+                            <div id="updateError" class="error-message"></div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Appointments Section -->
+            <section class="appointments-section">
+                <h2>Your Appointments</h2>
+
+                <!-- Tabs -->
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('upcoming')">Upcoming</button>
+                    <button class="tab-btn" onclick="switchTab('past')">Past</button>
+                </div>
+
+                <!-- Upcoming Appointments -->
+                <div id="upcomingTab" class="tab-content active">
+                    <div id="upcomingAppointments" class="appointments-list">
+                        <p>Loading appointments...</p>
+                    </div>
+                </div>
+
+                <!-- Past Appointments -->
+                <div id="pastTab" class="tab-content">
+                    <div id="pastAppointments" class="appointments-list">
+                        <p>Loading appointments...</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2026 Eva Aesthetics. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Reschedule Modal -->
+    <div id="rescheduleModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeRescheduleModal()">&times;</button>
+            <h2>Reschedule Appointment</h2>
+            
+            <form onsubmit="handleReschedule(event)">
+                <div class="form-group">
+                    <label for="newDate">Select New Date</label>
+                    <input type="date" id="newDate" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="newTime">Select New Time</label>
+                    <select id="newTime" required>
+                        <option value="">Choose a time slot</option>
+                    </select>
+                </div>
+
+                <div id="rescheduleError" class="error-message"></div>
+                <button type="submit" class="btn-primary btn-full">Confirm Reschedule</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let currentRescheduleId = null;
+        let appointments = [];
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            const isAuth = await checkAuthentication();
+            if (!isAuth) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            await loadUserProfile();
+            await loadUserAppointments();
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async function() {
+            await apiCall('/api/auth/logout', 'POST');
+            window.location.href = 'index.html';
+        });
+
+        async function loadUserProfile() {
+            const result = await apiCall('/api/user/profile', 'GET');
+            
+            if (result.user) {
+                const user = result.user;
+                document.getElementById('userName').textContent = user.name;
+                document.getElementById('userEmail').textContent = user.email;
+                document.getElementById('userPhone').textContent = user.phone;
+                document.getElementById('userCreatedAt').textContent = new Date(user.created_at).toLocaleDateString();
+                
+                document.getElementById('editName').value = user.name;
+                document.getElementById('editPhone').value = user.phone;
+            }
+        }
+
+        async function loadUserAppointments() {
+            const result = await apiCall('/api/appointments', 'GET');
+            
+            if (result.appointments) {
+                appointments = result.appointments;
+                displayAppointments();
+            }
+        }
+
+        function displayAppointments() {
+            const now = new Date();
+            const upcomingList = document.getElementById('upcomingAppointments');
+            const pastList = document.getElementById('pastAppointments');
+            
+            upcomingList.innerHTML = '';
+            pastList.innerHTML = '';
+
+            let upcomingCount = 0;
+            let pastCount = 0;
+
+            appointments.forEach(apt => {
+                const aptDate = new Date(apt.date);
+                const card = createAppointmentCard(apt);
+                
+                if (aptDate >= now && apt.status !== 'cancelled') {
+                    upcomingList.appendChild(card);
+                    upcomingCount++;
+                } else {
+                    pastList.appendChild(card);
+                    pastCount++;
+                }
+            });
+
+            if (upcomingCount === 0) {
+                upcomingList.innerHTML = '<p>No upcoming appointments</p>';
+            }
+            if (pastCount === 0) {
+                pastList.innerHTML = '<p>No past appointments</p>';
+            }
+        }
+
+        function createAppointmentCard(apt) {
+            const card = document.createElement('div');
+            card.className = 'appointment-card';
+            
+            const serviceName = apt.service ? apt.service.name : 'Unknown Service';
+            const servicePrice = apt.service ? `₹${apt.service.price}` : 'N/A';
+            
+            card.innerHTML = `
+                <h3>${serviceName}</h3>
+                <p><strong>Date:</strong> ${new Date(apt.date).toLocaleDateString()}</p>
+                <p><strong>Time:</strong> ${apt.time}</p>
+                <p><strong>Status:</strong> <span class="status-${apt.status}">${apt.status}</span></p>
+                <p><strong>Price:</strong> ${servicePrice}</p>
+                <div class="appointment-actions">
+                    ${apt.status === 'confirmed' ? `
+                        <button onclick="openRescheduleModal('${apt.id}')" class="btn-secondary">Reschedule</button>
+                        <button onclick="cancelAppointment('${apt.id}')" class="btn-danger">Cancel</button>
+                    ` : ''}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+
+        async function handleProfileUpdate(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('editName').value;
+            const phone = document.getElementById('editPhone').value;
+            
+            const result = await apiCall('/api/user/profile', 'PUT', { name, phone });
+            
+            if (result.error) {
+                document.getElementById('updateError').textContent = result.error;
+            } else {
+                alert('Profile updated successfully!');
+                await loadUserProfile();
+            }
+        }
+
+        async function openRescheduleModal(appointmentId) {
+            currentRescheduleId = appointmentId;
+            
+            const today = new Date();
+            today.setDate(today.getDate() + 1);
+            const dateString = today.toISOString().split('T')[0];
+            document.getElementById('newDate').min = dateString;
+            document.getElementById('newDate').value = dateString;
+            
+            document.getElementById('rescheduleModal').style.display = 'flex';
+            document.getElementById('rescheduleError').textContent = '';
+        }
+
+        function closeRescheduleModal() {
+            document.getElementById('rescheduleModal').style.display = 'none';
+            currentRescheduleId = null;
+        }
+
+        document.getElementById('newDate').addEventListener('change', async function() {
+            const apt = appointments.find(a => a.id === currentRescheduleId);
+            if (!apt) return;
+
+            const date = document.getElementById('newDate').value;
+            const result = await apiCall(`/api/appointments/slots/${apt.service_id}/${date}`, 'GET');
+            
+            const timeSelect = document.getElementById('newTime');
+            timeSelect.innerHTML = '<option value="">Choose a time slot</option>';
+
+            if (result.available_slots) {
+                result.available_slots.forEach(slot => {
+                    const option = document.createElement('option');
+                    option.value = slot;
+                    option.textContent = slot;
+                    timeSelect.appendChild(option);
+                });
+            }
+        });
+
+        async function handleReschedule(event) {
+            event.preventDefault();
+
+            const date = document.getElementById('newDate').value;
+            const time = document.getElementById('newTime').value;
+
+            const result = await apiCall(`/api/appointments/${currentRescheduleId}`, 'PUT', {
+                date: date,
+                time: time
+            });
+
+            if (result.error) {
+                document.getElementById('rescheduleError').textContent = result.error;
+            } else {
+                alert('Appointment rescheduled successfully!');
+                closeRescheduleModal();
+                await loadUserAppointments();
+            }
+        }
+
+        async function cancelAppointment(appointmentId) {
+            if (!confirm('Are you sure you want to cancel this appointment?')) return;
+
+            const result = await apiCall(`/api/appointments/${appointmentId}`, 'DELETE');
+
+            if (result.error) {
+                alert('Error: ' + result.error);
+            } else {
+                alert('Appointment cancelled successfully!');
+                await loadUserAppointments();
+            }
+        }
+    </script>
+</body>
+</html>
