@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { ChevronDown } from 'lucide-react';
 
 interface ServicesSectionProps {
-  onBookClick: () => void;
+  onBookClick: (service: any) => void;
   user?: any;
 }
 
@@ -241,7 +241,7 @@ export default function ServicesSection({
             <ServiceCard
               key={service.id}
               service={service}
-              onBook={onBookClick}
+              onBook={() => onBookClick(service)}
             />
           ))}
         </div>

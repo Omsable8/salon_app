@@ -1,158 +1,440 @@
+import boto3
 import uuid
 from datetime import datetime
 from typing import Dict, List, Optional
+from botocore.exceptions import ClientError
+
+# Initialize DynamoDB
+dynamodb = boto3.resource('dynamodb')
+
+# Table references
+users_table = dynamodb.Table('BeautySalon_Users')
+appointments_table = dynamodb.Table('BeautySalon_Appointments')
+beauticians_table = dynamodb.Table('BeautySalon_Beauticians')
+
+# Initialize services table (this will be static in code, not in DynamoDB)
+SERVICES_DATA = [
+    {
+        "id": "service_1",
+        "name": "Haircut",
+        "category": "Hair",
+        "description": "Precision cut with consultation",
+        "duration_minutes": 60,
+        "price": 500,
+        "image": "/services/haircut.jpg"
+    },
+    {
+        "id": "service_2",
+        "name": "Hair Coloring",
+        "category": "Hair",
+        "description": "Full color service",
+        "duration_minutes": 60,
+        "price": 1500,
+        "image": "/services/hair-coloring.jpg"
+    },
+    {
+        "id": "service_3",
+        "name": "Hair Spa",
+        "category": "Hair",
+        "description": "Deep conditioning treatment",
+        "duration_minutes": 60,
+        "price": 800,
+        "image": "/services/hair-spa.jpg"
+    },
+    {
+        "id": "service_4",
+        "name": "Blowdry",
+        "category": "Hair",
+        "description": "Styling & blowdry",
+        "duration_minutes": 60,
+        "price": 400,
+        "image": "/services/blowdry.jpg"
+    },
+    {
+        "id": "service_5",
+        "name": "Facial (Basic)",
+        "category": "Skincare",
+        "description": "Cleanse, exfoliate, moisturize",
+        "duration_minutes": 60,
+        "price": 1000,
+        "image": "/services/facial.jpg"
+    },
+    {
+        "id": "service_6",
+        "name": "Facial (Luxury)",
+        "category": "Skincare",
+        "description": "Advanced with serums & masks",
+        "duration_minutes": 60,
+        "price": 2000,
+        "image": "/services/facial.jpg"
+    },
+    {
+        "id": "service_7",
+        "name": "Chemical Peel",
+        "category": "Skincare",
+        "description": "Deep exfoliation treatment",
+        "duration_minutes": 60,
+        "price": 1200,
+        "image": "/services/chemical-peel.jpg"
+    },
+    {
+        "id": "service_8",
+        "name": "Manicure",
+        "category": "Nails",
+        "description": "Hand & nail care",
+        "duration_minutes": 60,
+        "price": 600,
+        "image": "/services/manicure.jpg"
+    },
+    {
+        "id": "service_9",
+        "name": "Pedicure",
+        "category": "Nails",
+        "description": "Foot & nail care",
+        "duration_minutes": 60,
+        "price": 700,
+        "image": "/services/pedicure.jpg"
+    },
+    {
+        "id": "service_10",
+        "name": "Nail Extensions",
+        "category": "Nails",
+        "description": "Gel/acrylic extensions",
+        "duration_minutes": 60,
+        "price": 1500,
+        "image": "/services/nail-extensions.jpg"
+    },
+    {
+        "id": "service_11",
+        "name": "Makeup Application",
+        "category": "Makeup",
+        "description": "Daily/Party makeup",
+        "duration_minutes": 60,
+        "price": 1500,
+        "image": "/services/makeup.jpg"
+    },
+    {
+        "id": "service_12",
+        "name": "Bridal Makeup",
+        "category": "Makeup",
+        "description": "Full bridal package",
+        "duration_minutes": 60,
+        "price": 3000,
+        "image": "/services/bridal-makeup.jpg"
+    },
+    {
+        "id": "service_13",
+        "name": "Body Waxing",
+        "category": "Waxing",
+        "description": "Legs, arms, underarms",
+        "duration_minutes": 60,
+        "price": 600,
+        "image": "/services/waxing.jpg"
+    },
+    {
+        "id": "service_14",
+        "name": "Facial Waxing",
+        "category": "Waxing",
+        "description": "Eyebrows, upper lip, chin",
+        "duration_minutes": 60,
+        "price": 400,
+        "image": "/services/eyebrow-waxing.jpg"
+    }
+]
+
 
 class User:
-    """User model for storing user information"""
+    """User model for DynamoDB"""
     def __init__(self, name: str, email: str, phone: str, password_hash: str):
-        self.id = str(uuid.uuid4())
         self.name = name
         self.email = email
         self.phone = phone
         self.password_hash = password_hash
-        self.created_at = datetime.now()
+        self.created_at = datetime.now().isoformat()
     
     def to_dict(self, include_password=False):
         data = {
-            "id": self.id,
-            "name": self.name,
             "email": self.email,
+            "name": self.name,
             "phone": self.phone,
-            "created_at": self.created_at.isoformat()
+            "created_at": self.created_at
         }
         if include_password:
             data["password_hash"] = self.password_hash
         return data
 
 
-class Service:
-    """Service model for salon services"""
-    def __init__(self, name: str, category: str, description: str, duration_minutes: int, price: float):
-        self.id = str(uuid.uuid4())
-        self.name = name
-        self.category = category
-        self.description = description
-        self.duration_minutes = duration_minutes
-        self.price = price
-    
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "name": self.name,
-            "category": self.category,
-            "description": self.description,
-            "duration_minutes": self.duration_minutes,
-            "price": self.price
-        }
-
-
 class Appointment:
-    """Appointment model for booking appointments"""
-    def __init__(self, user_id: str, service_id: str, date: str, time: str, status: str = "confirmed"):
-        self.id = str(uuid.uuid4())
-        self.user_id = user_id
+    """Appointment model for DynamoDB"""
+    def __init__(self, appointment_id: str, user_email: str, service_id: str, date: str, time: str, status: str = "confirmed", beautician_id: Optional[str] = None):
+        self.appointment_id = appointment_id
+        self.user_email = user_email
         self.service_id = service_id
-        self.date = date  # Format: YYYY-MM-DD
-        self.time = time  # Format: HH:MM
-        self.status = status  # confirmed, pending, completed, cancelled
-        self.created_at = datetime.now()
+        self.date = date
+        self.time = time
+        self.status = status
+        self.beautician_id = beautician_id
+        self.created_at = datetime.now().isoformat()
     
     def to_dict(self):
         return {
-            "id": self.id,
-            "user_id": self.user_id,
+            "appointment_id": self.appointment_id,
+            "user_email": self.user_email,
             "service_id": self.service_id,
             "date": self.date,
             "time": self.time,
             "status": self.status,
-            "created_at": self.created_at.isoformat()
+            "beautician_id": self.beautician_id,
+            "created_at": self.created_at
+        }
+
+
+class Beautician:
+    """Beautician model for DynamoDB"""
+    def __init__(self, beautician_id: str, name: str, specialty: str, bio: str = "", phone: str = ""):
+        self.beautician_id = beautician_id
+        self.name = name
+        self.specialty = specialty
+        self.bio = bio
+        self.phone = phone
+    
+    def to_dict(self):
+        return {
+            "beautician_id": self.beautician_id,
+            "name": self.name,
+            "specialty": self.specialty,
+            "bio": self.bio,
+            "phone": self.phone
         }
 
 
 class Database:
-    """In-memory database for storing users, services, and appointments"""
-    def __init__(self):
-        self.users: Dict[str, User] = {}
-        self.services: Dict[str, Service] = {}
-        self.appointments: Dict[str, Appointment] = {}
-        self._init_services()
+    """DynamoDB database interface"""
     
-    def _init_services(self):
-        """Initialize with Eva Aesthetics services"""
-        services_data = [
-            # Hair Services
-            ("Haircut", "Hair", "Precision cut with consultation", 60, 500),
-            ("Hair Coloring", "Hair", "Full color service", 60, 1500),
-            ("Hair Spa", "Hair", "Deep conditioning treatment", 60, 800),
-            ("Blowdry", "Hair", "Styling & blowdry", 60, 400),
-            # Skincare Services
-            ("Facial (Basic)", "Skincare", "Cleanse, exfoliate, moisturize", 60, 1000),
-            ("Facial (Luxury)", "Skincare", "Advanced with serums & masks", 60, 2000),
-            ("Chemical Peel", "Skincare", "Deep exfoliation treatment", 60, 1200),
-            # Nails Services
-            ("Manicure", "Nails", "Hand & nail care", 60, 600),
-            ("Pedicure", "Nails", "Foot & nail care", 60, 700),
-            ("Nail Extensions", "Nails", "Gel/acrylic extensions", 60, 1500),
-            # Makeup Services
-            ("Makeup Application", "Makeup", "Daily/Party makeup", 60, 1500),
-            ("Bridal Makeup", "Makeup", "Full bridal package", 60, 3000),
-            # Waxing Services
-            ("Body Waxing", "Waxing", "Legs, arms, underarms", 60, 600),
-            ("Facial Waxing", "Waxing", "Eyebrows, upper lip, chin", 60, 400),
-        ]
-        
-        for name, category, description, duration, price in services_data:
-            service = Service(name, category, description, duration, price)
-            self.services[service.id] = service
+    @staticmethod
+    def add_user(user: User) -> bool:
+        """Add user to DynamoDB"""
+        try:
+            users_table.put_item(Item={
+                'email': user.email,
+                'name': user.name,
+                'phone': user.phone,
+                'password_hash': user.password_hash,
+                'created_at': user.created_at
+            })
+            return True
+        except ClientError as e:
+            print(f"Error adding user: {e}")
+            return False
     
-    def add_user(self, user: User):
-        """Add user to database"""
-        self.users[user.id] = user
-    
-    def get_user_by_id(self, user_id: str) -> Optional[User]:
-        """Get user by ID"""
-        return self.users.get(user_id)
-    
-    def get_user_by_email(self, email: str) -> Optional[User]:
-        """Get user by email"""
-        for user in self.users.values():
-            if user.email == email:
+    @staticmethod
+    def get_user_by_email(email: str) -> Optional[User]:
+        """Get user by email from DynamoDB"""
+        try:
+            response = users_table.get_item(Key={'email': email})
+            if 'Item' in response:
+                item = response['Item']
+                user = User(
+                    name=item.get('name'),
+                    email=item.get('email'),
+                    phone=item.get('phone'),
+                    password_hash=item.get('password_hash')
+                )
+                user.created_at = item.get('created_at')
                 return user
+            return None
+        except ClientError as e:
+            print(f"Error getting user: {e}")
+            return None
+    
+    @staticmethod
+    def update_user(email: str, **kwargs) -> bool:
+        """Update user in DynamoDB"""
+        try:
+            update_expr = "SET " + ", ".join([f"{key} = :{key}" for key in kwargs.keys()])
+            expr_values = {f":{key}": value for key, value in kwargs.items()}
+            
+            users_table.update_item(
+                Key={'email': email},
+                UpdateExpression=update_expr,
+                ExpressionAttributeValues=expr_values
+            )
+            return True
+        except ClientError as e:
+            print(f"Error updating user: {e}")
+            return False
+    
+    @staticmethod
+    def get_all_services() -> List[Dict]:
+        """Get all services from static data"""
+        return SERVICES_DATA
+    
+    @staticmethod
+    def get_service_by_id(service_id: str) -> Optional[Dict]:
+        """Get service by ID from static data"""
+        for service in SERVICES_DATA:
+            if service['id'] == service_id:
+                return service
         return None
     
-    def get_all_services(self) -> List[Service]:
-        """Get all services"""
-        return list(self.services.values())
+    @staticmethod
+    def add_appointment(appointment: Appointment) -> bool:
+        """Add appointment to DynamoDB"""
+        try:
+            appointments_table.put_item(Item={
+                'appointment_id': appointment.appointment_id,
+                'user_email': appointment.user_email,
+                'service_id': appointment.service_id,
+                'date': appointment.date,
+                'time': appointment.time,
+                'status': appointment.status,
+                'beautician_id': appointment.beautician_id or 'unassigned',
+                'created_at': appointment.created_at
+            })
+            return True
+        except ClientError as e:
+            print(f"Error adding appointment: {e}")
+            return False
     
-    def get_service_by_id(self, service_id: str) -> Optional[Service]:
-        """Get service by ID"""
-        return self.services.get(service_id)
+    @staticmethod
+    def get_appointments_by_user(user_email: str) -> List[Appointment]:
+        """Get all appointments for a user from DynamoDB"""
+        try:
+            response = appointments_table.query(
+                IndexName='user_email-created_at-index',
+                KeyConditionExpression='user_email = :email',
+                ExpressionAttributeValues={':email': user_email}
+            )
+            appointments = []
+            for item in response.get('Items', []):
+                apt = Appointment(
+                    appointment_id=item.get('appointment_id'),
+                    user_email=item.get('user_email'),
+                    service_id=item.get('service_id'),
+                    date=item.get('date'),
+                    time=item.get('time'),
+                    status=item.get('status'),
+                    beautician_id=item.get('beautician_id')
+                )
+                apt.created_at = item.get('created_at')
+                appointments.append(apt)
+            return appointments
+        except ClientError as e:
+            print(f"Error getting appointments: {e}")
+            return []
     
-    def add_appointment(self, appointment: Appointment):
-        """Add appointment to database"""
-        self.appointments[appointment.id] = appointment
+    @staticmethod
+    def get_appointment_by_id(appointment_id: str) -> Optional[Appointment]:
+        """Get appointment by ID from DynamoDB"""
+        try:
+            response = appointments_table.get_item(Key={'appointment_id': appointment_id})
+            if 'Item' in response:
+                item = response['Item']
+                apt = Appointment(
+                    appointment_id=item.get('appointment_id'),
+                    user_email=item.get('user_email'),
+                    service_id=item.get('service_id'),
+                    date=item.get('date'),
+                    time=item.get('time'),
+                    status=item.get('status'),
+                    beautician_id=item.get('beautician_id')
+                )
+                apt.created_at = item.get('created_at')
+                return apt
+            return None
+        except ClientError as e:
+            print(f"Error getting appointment: {e}")
+            return None
     
-    def get_appointments_by_user(self, user_id: str) -> List[Appointment]:
-        """Get all appointments for a user"""
-        return [apt for apt in self.appointments.values() if apt.user_id == user_id]
+    @staticmethod
+    def get_appointments_by_date_and_service(date: str, service_id: str) -> List[Appointment]:
+        """Get all appointments for a specific date and service from DynamoDB"""
+        try:
+            response = appointments_table.scan(
+                FilterExpression='#d = :date AND service_id = :service_id AND #s <> :cancelled',
+                ExpressionAttributeNames={'#d': 'date', '#s': 'status'},
+                ExpressionAttributeValues={
+                    ':date': date,
+                    ':service_id': service_id,
+                    ':cancelled': 'cancelled'
+                }
+            )
+            appointments = []
+            for item in response.get('Items', []):
+                apt = Appointment(
+                    appointment_id=item.get('appointment_id'),
+                    user_email=item.get('user_email'),
+                    service_id=item.get('service_id'),
+                    date=item.get('date'),
+                    time=item.get('time'),
+                    status=item.get('status'),
+                    beautician_id=item.get('beautician_id')
+                )
+                apt.created_at = item.get('created_at')
+                appointments.append(apt)
+            return appointments
+        except ClientError as e:
+            print(f"Error getting appointments by date and service: {e}")
+            return []
     
-    def get_appointment_by_id(self, appointment_id: str) -> Optional[Appointment]:
-        """Get appointment by ID"""
-        return self.appointments.get(appointment_id)
+    @staticmethod
+    def update_appointment(appointment_id: str, **kwargs) -> bool:
+        """Update appointment in DynamoDB"""
+        try:
+            update_expr = "SET " + ", ".join([f"{key} = :{key}" for key in kwargs.keys()])
+            expr_values = {f":{key}": value for key, value in kwargs.items()}
+            
+            appointments_table.update_item(
+                Key={'appointment_id': appointment_id},
+                UpdateExpression=update_expr,
+                ExpressionAttributeValues=expr_values
+            )
+            return True
+        except ClientError as e:
+            print(f"Error updating appointment: {e}")
+            return False
     
-    def get_appointments_by_date_and_service(self, date: str, service_id: str) -> List[Appointment]:
-        """Get all appointments for a specific date and service"""
-        return [apt for apt in self.appointments.values() 
-                if apt.date == date and apt.service_id == service_id and apt.status != "cancelled"]
+    @staticmethod
+    def cancel_appointment(appointment_id: str) -> bool:
+        """Cancel appointment in DynamoDB"""
+        return Database.update_appointment(appointment_id, status='cancelled')
     
-    def update_appointment(self, appointment_id: str, **kwargs):
-        """Update appointment fields"""
-        if appointment_id in self.appointments:
-            for key, value in kwargs.items():
-                if hasattr(self.appointments[appointment_id], key):
-                    setattr(self.appointments[appointment_id], key, value)
+    @staticmethod
+    def get_all_beauticians() -> List[Beautician]:
+        """Get all beauticians from DynamoDB"""
+        try:
+            response = beauticians_table.scan()
+            beauticians = []
+            for item in response.get('Items', []):
+                beautician = Beautician(
+                    beautician_id=item.get('beautician_id'),
+                    name=item.get('name'),
+                    specialty=item.get('specialty'),
+                    bio=item.get('bio', ''),
+                    phone=item.get('phone', '')
+                )
+                beauticians.append(beautician)
+            return beauticians
+        except ClientError as e:
+            print(f"Error getting beauticians: {e}")
+            return []
     
-    def cancel_appointment(self, appointment_id: str):
-        """Cancel appointment"""
-        if appointment_id in self.appointments:
-            self.appointments[appointment_id].status = "cancelled"
+    @staticmethod
+    def get_beautician_by_id(beautician_id: str) -> Optional[Beautician]:
+        """Get beautician by ID from DynamoDB"""
+        try:
+            response = beauticians_table.get_item(Key={'beautician_id': beautician_id})
+            if 'Item' in response:
+                item = response['Item']
+                beautician = Beautician(
+                    beautician_id=item.get('beautician_id'),
+                    name=item.get('name'),
+                    specialty=item.get('specialty'),
+                    bio=item.get('bio', ''),
+                    phone=item.get('phone', '')
+                )
+                return beautician
+            return None
+        except ClientError as e:
+            print(f"Error getting beautician: {e}")
+            return None

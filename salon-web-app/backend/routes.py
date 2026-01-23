@@ -41,10 +41,13 @@ def signup():
         phone=data['phone'],
         password_hash=hash_password(data['password'])
     )
-    db.add_user(user)
+    success = db.add_user(user)
     
-    # Set session
-    session['user_id'] = user.id
+    if not success:
+        return jsonify({"error": "Failed to register user"}), 500
+    
+    # Set session with email
+    session['user_email'] = user.email
     
     return jsonify({
         "message": "User registered successfully",
@@ -65,8 +68,8 @@ def login():
     if not user or not verify_password(data['password'], user.password_hash):
         return jsonify({"error": "Invalid email or password"}), 401
     
-    # Set session
-    session['user_id'] = user.id
+    # Set session with email
+    session['user_email'] = user.email
     
     return jsonify({
         "message": "Login successful",
@@ -77,20 +80,20 @@ def login():
 @auth_bp.route('/logout', methods=['POST'])
 def logout():
     """Logout user"""
-    session.pop('user_id', None)
+    session.pop('user_email', None)
     return jsonify({"message": "Logged out successfully"}), 200
 
 
 @auth_bp.route('/check', methods=['GET'])
 def check_auth():
     """Check if user is authenticated"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"authenticated": False}), 200
     
-    user = db.get_user_by_id(user_id)
+    user = db.get_user_by_email(user_email)
     if not user:
-        session.pop('user_id', None)
+        session.pop('user_email', None)
         return jsonify({"authenticated": False}), 200
     
     return jsonify({
