@@ -381,12 +381,17 @@ class Database:
     def update_appointment(appointment_id: str, **kwargs) -> bool:
         """Update appointment in DynamoDB"""
         try:
-            update_expr = "SET " + ", ".join([f"{key} = :{key}" for key in kwargs.keys()])
+            # Build UpdateExpression and ExpressionAttributeNames for reserved keywords
+            update_expr = "SET " + ", ".join([f"#{key} = :{key}" for key in kwargs.keys()])
             expr_values = {f":{key}": value for key, value in kwargs.items()}
+            
+            # Map attribute names (for reserved keywords like 'date', 'status')
+            expr_names = {f"#{key}": key for key in kwargs.keys()}
             
             appointments_table.update_item(
                 Key={'appointment_id': appointment_id},
                 UpdateExpression=update_expr,
+                ExpressionAttributeNames=expr_names,
                 ExpressionAttributeValues=expr_values
             )
             return True

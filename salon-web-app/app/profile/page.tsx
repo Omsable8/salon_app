@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -52,21 +52,17 @@ export default function ProfilePage() {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const userEmail = localStorage.getItem('user_email');
 
-        if (!userEmail) {
-          router.push('/');
-          return;
-        }
-
-        // Fetch user profile
+        // Fetch user profile (session is handled automatically by Flask)
         const profileRes = await fetch('/api/user/profile', {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'include', // Important: Include cookies for session
         });
 
         if (!profileRes.ok) {
           if (profileRes.status === 401) {
+            // Not authenticated, redirect to home
             router.push('/');
             return;
           }
@@ -81,6 +77,7 @@ export default function ProfilePage() {
         const appointmentsRes = await fetch('/api/appointments', {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'include', // Important: Include cookies for session
         });
 
         if (appointmentsRes.ok) {
@@ -108,6 +105,7 @@ export default function ProfilePage() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editFormData),
+        credentials: 'include',
       });
 
       if (!res.ok) throw new Error('Failed to update profile');
@@ -138,12 +136,15 @@ export default function ProfilePage() {
           date: rescheduleForm.date,
           time: rescheduleForm.time,
         }),
+        credentials: 'include',
       });
 
       if (!res.ok) throw new Error('Failed to reschedule appointment');
 
       // Refresh appointments
-      const appointmentsRes = await fetch('/api/appointments');
+      const appointmentsRes = await fetch('/api/appointments', {
+        credentials: 'include',
+      });
       const appointmentsData = await appointmentsRes.json();
       setAppointments(appointmentsData.appointments || appointmentsData);
 
@@ -167,6 +168,7 @@ export default function ProfilePage() {
       const res = await fetch(`/api/appointments/${cancelAptId}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
       });
 
       if (!res.ok) throw new Error('Failed to cancel appointment');
@@ -268,6 +270,7 @@ export default function ProfilePage() {
                             setEditFormData({ ...editFormData, email: e.target.value })
                           }
                           required
+                          disabled
                         />
                       </div>
                       <div>
@@ -309,7 +312,7 @@ export default function ProfilePage() {
                         >
                           <div className="flex-1">
                             <h3 className="font-semibold text-lg">
-                              {apt.service_name || `Service ${apt.service_id}`}
+                              {apt.service?.name || `Service ${apt.service_id}`}
                             </h3>
                             <p className="text-sm text-gray-600">
                               📅 {new Date(apt.date).toLocaleDateString()} at {apt.time}
@@ -360,7 +363,7 @@ export default function ProfilePage() {
                           className="p-4 border rounded-lg bg-gray-50 opacity-75"
                         >
                           <h3 className="font-semibold text-lg">
-                            {apt.service_name || `Service ${apt.service_id}`}
+                            {apt.service?.name || `Service ${apt.service_id}`}
                           </h3>
                           <p className="text-sm text-gray-600">
                             📅 {new Date(apt.date).toLocaleDateString()} at {apt.time}

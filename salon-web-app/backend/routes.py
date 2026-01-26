@@ -185,7 +185,7 @@ def get_appointments():
         apt_data = apt.to_dict()
         service = db.get_service_by_id(apt.service_id)
         if service:
-            apt_data['service'] = service.to_dict()
+            apt_data['service'] = service
         result.append(apt_data)
     
     return jsonify({"appointments": result}), 200
@@ -237,7 +237,7 @@ def reschedule_appointment(appointment_id):
         
         # Check if new slot is available (excluding current appointment)
         booked_appointments = db.get_appointments_by_date_and_service(data['date'], appointment.service_id)
-        booked_times = [apt.time for apt in booked_appointments if apt.id != appointment_id]
+        booked_times = [apt.time for apt in booked_appointments if apt.appointment_id != appointment_id]
         
         if data['time'] in booked_times:
             return jsonify({"error": "This time slot is already booked"}), 409
