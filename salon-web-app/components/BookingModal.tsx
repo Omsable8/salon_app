@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { X, Calendar, Clock, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -30,7 +30,7 @@ export default function BookingModal({ isOpen, onClose, service, user }: Booking
 
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/appointments', {
+      const response = await fetch(`http://${API_URL}/api/appointments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

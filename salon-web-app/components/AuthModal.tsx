@@ -12,7 +12,7 @@ interface AuthModalProps {
   onSuccess: (userData: any) => void;
   onSwitchMode: (isLogin: boolean) => void;
 }
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 export default function AuthModal({
   isLogin,
   onClose,
@@ -44,7 +44,7 @@ export default function AuthModal({
 
     try {
       const endpoint = isLogin ? '/api/auth/login' : '/api/auth/signup';
-      const response = await fetch(`http://localhost:5000${endpoint}`, {
+      const response = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
