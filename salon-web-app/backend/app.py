@@ -10,8 +10,8 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 # Enable CORS for local frontend
-# CORS(app, resources={r"/api/*": {"origins": "*"}})
-CORS(app, supports_credentials=True)
+CORS(app, supports_credentials=True, resources={r"/api/*": {"origins": "*"}})
+# CORS(app, supports_credentials=True)
 
 # Register blueprints
 app.register_blueprint(auth_bp)

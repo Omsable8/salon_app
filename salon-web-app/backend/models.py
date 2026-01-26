@@ -5,17 +5,17 @@ from typing import Dict, List, Optional
 from botocore.exceptions import ClientError
 
 # Initialize DynamoDB
-dynamodb = boto3.resource('dynamodb')
+dynamodb = boto3.resource('dynamodb',region_name="ap-south-1")
 
 # Table references
-users_table = dynamodb.Table('BeautySalon_Users')
+users_table = dynamodb.Table('BeautySalon_users')
 appointments_table = dynamodb.Table('BeautySalon_Appointments')
 beauticians_table = dynamodb.Table('BeautySalon_Beauticians')
 
 # Initialize services table (this will be static in code, not in DynamoDB)
 SERVICES_DATA = [
     {
-        "id": "service_1",
+        "id": "1",
         "name": "Haircut",
         "category": "Hair",
         "description": "Precision cut with consultation",
@@ -24,7 +24,7 @@ SERVICES_DATA = [
         "image": "/services/haircut.jpg"
     },
     {
-        "id": "service_2",
+        "id": "2",
         "name": "Hair Coloring",
         "category": "Hair",
         "description": "Full color service",
@@ -33,7 +33,7 @@ SERVICES_DATA = [
         "image": "/services/hair-coloring.jpg"
     },
     {
-        "id": "service_3",
+        "id": "3",
         "name": "Hair Spa",
         "category": "Hair",
         "description": "Deep conditioning treatment",
@@ -42,7 +42,7 @@ SERVICES_DATA = [
         "image": "/services/hair-spa.jpg"
     },
     {
-        "id": "service_4",
+        "id": "4",
         "name": "Blowdry",
         "category": "Hair",
         "description": "Styling & blowdry",
@@ -51,7 +51,7 @@ SERVICES_DATA = [
         "image": "/services/blowdry.jpg"
     },
     {
-        "id": "service_5",
+        "id": "5",
         "name": "Facial (Basic)",
         "category": "Skincare",
         "description": "Cleanse, exfoliate, moisturize",
@@ -60,7 +60,7 @@ SERVICES_DATA = [
         "image": "/services/facial.jpg"
     },
     {
-        "id": "service_6",
+        "id": "6",
         "name": "Facial (Luxury)",
         "category": "Skincare",
         "description": "Advanced with serums & masks",
@@ -69,7 +69,7 @@ SERVICES_DATA = [
         "image": "/services/facial.jpg"
     },
     {
-        "id": "service_7",
+        "id": "7",
         "name": "Chemical Peel",
         "category": "Skincare",
         "description": "Deep exfoliation treatment",
@@ -78,7 +78,7 @@ SERVICES_DATA = [
         "image": "/services/chemical-peel.jpg"
     },
     {
-        "id": "service_8",
+        "id": "8",
         "name": "Manicure",
         "category": "Nails",
         "description": "Hand & nail care",
@@ -87,7 +87,7 @@ SERVICES_DATA = [
         "image": "/services/manicure.jpg"
     },
     {
-        "id": "service_9",
+        "id": "9",
         "name": "Pedicure",
         "category": "Nails",
         "description": "Foot & nail care",
@@ -96,7 +96,7 @@ SERVICES_DATA = [
         "image": "/services/pedicure.jpg"
     },
     {
-        "id": "service_10",
+        "id": "10",
         "name": "Nail Extensions",
         "category": "Nails",
         "description": "Gel/acrylic extensions",
@@ -105,7 +105,7 @@ SERVICES_DATA = [
         "image": "/services/nail-extensions.jpg"
     },
     {
-        "id": "service_11",
+        "id": "11",
         "name": "Makeup Application",
         "category": "Makeup",
         "description": "Daily/Party makeup",
@@ -114,7 +114,7 @@ SERVICES_DATA = [
         "image": "/services/makeup.jpg"
     },
     {
-        "id": "service_12",
+        "id": "12",
         "name": "Bridal Makeup",
         "category": "Makeup",
         "description": "Full bridal package",
@@ -123,7 +123,7 @@ SERVICES_DATA = [
         "image": "/services/bridal-makeup.jpg"
     },
     {
-        "id": "service_13",
+        "id": "13",
         "name": "Body Waxing",
         "category": "Waxing",
         "description": "Legs, arms, underarms",
@@ -132,7 +132,7 @@ SERVICES_DATA = [
         "image": "/services/waxing.jpg"
     },
     {
-        "id": "service_14",
+        "id": "14",
         "name": "Facial Waxing",
         "category": "Waxing",
         "description": "Eyebrows, upper lip, chin",

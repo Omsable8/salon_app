@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify, session
 from models import User, Appointment, Database
 from utils import hash_password, verify_password, is_valid_email, is_valid_phone, validate_appointment_input, get_available_slots
-
+import uuid
 # Initialize database (would be replaced with AWS DynamoDB later)
 db = Database()
 
@@ -126,8 +126,8 @@ def get_service(service_id):
 @appointments_bp.route('', methods=['POST'])
 def book_appointment():
     """Book a new appointment"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"error": "Not authenticated"}), 401
     
     data = request.get_json()
@@ -137,6 +137,7 @@ def book_appointment():
         return jsonify({"error": "Missing required fields"}), 400
     
     # Check if service exists
+    # print("SERVICE_ID: ",data["service_id"])
     service = db.get_service_by_id(data['service_id'])
     if not service:
         return jsonify({"error": "Service not found"}), 404
@@ -155,7 +156,8 @@ def book_appointment():
     
     # Create appointment
     appointment = Appointment(
-        user_id=user_id,
+        appointment_id=str(uuid.uuid4()),
+        user_email=user_email,
         service_id=data['service_id'],
         date=data['date'],
         time=data['time']
@@ -171,11 +173,11 @@ def book_appointment():
 @appointments_bp.route('', methods=['GET'])
 def get_appointments():
     """Get user's appointments"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"error": "Not authenticated"}), 401
     
-    appointments = db.get_appointments_by_user(user_id)
+    appointments = db.get_appointments_by_user(user_email)
     
     # Enrich with service details
     result = []
@@ -192,15 +194,15 @@ def get_appointments():
 @appointments_bp.route('/<appointment_id>', methods=['GET'])
 def get_appointment(appointment_id):
     """Get appointment details"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"error": "Not authenticated"}), 401
     
     appointment = db.get_appointment_by_id(appointment_id)
     if not appointment:
         return jsonify({"error": "Appointment not found"}), 404
     
-    if appointment.user_id != user_id:
+    if appointment.user_email != user_email:
         return jsonify({"error": "Unauthorized"}), 403
     
     apt_data = appointment.to_dict()
@@ -214,15 +216,15 @@ def get_appointment(appointment_id):
 @appointments_bp.route('/<appointment_id>', methods=['PUT'])
 def reschedule_appointment(appointment_id):
     """Reschedule appointment"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"error": "Not authenticated"}), 401
     
     appointment = db.get_appointment_by_id(appointment_id)
     if not appointment:
         return jsonify({"error": "Appointment not found"}), 404
     
-    if appointment.user_id != user_id:
+    if appointment.user_email != user_email:
         return jsonify({"error": "Unauthorized"}), 403
     
     data = request.get_json()
@@ -252,15 +254,15 @@ def reschedule_appointment(appointment_id):
 @appointments_bp.route('/<appointment_id>', methods=['DELETE'])
 def cancel_appointment(appointment_id):
     """Cancel appointment"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"error": "Not authenticated"}), 401
     
     appointment = db.get_appointment_by_id(appointment_id)
     if not appointment:
         return jsonify({"error": "Appointment not found"}), 404
     
-    if appointment.user_id != user_id:
+    if appointment.user_email != user_email:
         return jsonify({"error": "Unauthorized"}), 403
     
     db.cancel_appointment(appointment_id)
@@ -293,11 +295,11 @@ def get_slots(service_id, date):
 @user_bp.route('/profile', methods=['GET'])
 def get_profile():
     """Get user profile"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"error": "Not authenticated"}), 401
     
-    user = db.get_user_by_id(user_id)
+    user = db.get_user_by_email(user_email)
     if not user:
         return jsonify({"error": "User not found"}), 404
     
@@ -307,11 +309,11 @@ def get_profile():
 @user_bp.route('/profile', methods=['PUT'])
 def update_profile():
     """Update user profile"""
-    user_id = session.get('user_id')
-    if not user_id:
+    user_email = session.get('user_email')
+    if not user_email:
         return jsonify({"error": "Not authenticated"}), 401
     
-    user = db.get_user_by_id(user_id)
+    user = db.get_user_by_email(user_email)
     if not user:
         return jsonify({"error": "User not found"}), 404
     
