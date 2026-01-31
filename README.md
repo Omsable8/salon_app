@@ -1,7 +1,8 @@
 # Eva Aesthetics Salon Booking Web App
 
-A modern salon booking web application built with Flask backend and vanilla HTML/CSS/JavaScript frontend. Designed for easy customization and future AWS integration.
-
+A modern salon booking web application built with Flask backend and React+typescript frontend.
+NOTE: kindly use the ec2 branch to run the correct version of the app.
+Access it at : `http://13.200.170.123:3000/`
 ## Features
 
 - **User Authentication**: Sign up, login, logout with secure password hashing
@@ -46,7 +47,7 @@ A modern salon booking web application built with Flask backend and vanilla HTML
 - **CORS**: Enabled for local development
 
 ### Frontend
-- **Languages**: HTML5, CSS3, JavaScript (ES6+)
+- **Languages**: HTML5, CSS3, Typescript, React
 - **Architecture**: Vanilla JS with API wrapper pattern
 - **Styling**: Custom CSS with Eva Aesthetics color palette
 - **Responsive**: Mobile-first design approach
@@ -91,19 +92,21 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Server runs on `http://localhost:5000`
-
+Server runs on `http://13.200.170.123:5000`
+Or if running locally: `http://localhost:3000`
 ### Frontend Setup
 
 ```bash
 # Navigate to frontend
 cd frontend
-
+# install dependencies
+npm install
 # Start simple HTTP server
 python -m http.server 8000
 ```
 
-Access at `http://localhost:8000`
+Access at `http://13.200.170.123:3000/`
+or if running locally: `http://localhost:5000`
 
 ### Testing
 
@@ -156,29 +159,11 @@ python test_api.py
 
 ## Future Enhancements (AWS Integration)
 
-1. **DynamoDB Integration**
-   - Replace in-memory database with DynamoDB tables
-   - Implement indexes for efficient queries
-
-2. **SNS Email Notifications**
-   - Send confirmation emails on appointment booking
-   - Send reminder emails before appointments
-   - Send cancellation confirmations
-
-3. **AWS Cognito** (Optional)
-   - Replace custom auth with AWS Cognito
-   - Multi-factor authentication support
-
-4. **EC2 Deployment**
-   - Deploy Flask backend to EC2
-   - Configure security groups and IAM roles
-   - Set up auto-scaling
-
-5. **RDS Backup**
+1. **RDS Backup**
    - Automated daily backups
    - Point-in-time recovery
 
-6. **CloudFront Distribution**
+2. **CloudFront Distribution**
    - Cache static frontend files
    - Global content delivery
 
